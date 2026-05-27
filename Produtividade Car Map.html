@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CRM | Car Map</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+:root{
+  --blue:#0d6efd;
+  --dark-blue:#001f54;
+  --black:#0f172a;
+  --gray:#64748b;
+  --light:#f5f8fc;
+  --white:#ffffff;
+  --border:#e2e8f0;
+  --shadow:0 14px 35px rgba(15,23,42,.08);
+}
+
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  font-family:"Segoe UI",Arial,sans-serif;
+}
+
+body{
+  background:var(--light);
+  color:var(--black);
+  padding:28px;
+}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:20px;
+  margin-bottom:28px;
+  flex-wrap:wrap;
+}
+
+.header h1{
+  font-size:38px;
+  letter-spacing:-1px;
+}
+
+.header p{
+  color:var(--gray);
+  margin-top:6px;
+  font-size:16px;
+}
+
+.actions{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+button,.btn{
+  border:0;
+  border-radius:16px;
+  padding:14px 20px;
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  color:white;
+  background:linear-gradient(135deg,var(--blue),var(--dark-blue));
+  box-shadow:0 10px 24px rgba(13,110,253,.22);
+}
+
+.btn-secondary{
+  background:#111827;
+}
+
+.layout{
+  display:grid;
+  grid-template-columns:260px 1fr;
+  gap:22px;
+}
+
+.sidebar{
+  background:var(--white);
+  border-radius:26px;
+  padding:18px;
+  box-shadow:var(--shadow);
+  height:max-content;
+  position:sticky;
+  top:20px;
+}
+
+.nav-btn{
+  width:100%;
+  margin-bottom:10px;
+  background:#f1f5f9;
+  color:var(--black);
+  box-shadow:none;
+  text-align:left;
+}
+
+.nav-btn.active{
+  background:linear-gradient(135deg,var(--blue),var(--dark-blue));
+  color:white;
+}
+
+.section{
+  display:none;
+}
+
+.section.active{
+  display:block;
+}
+
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:18px;
+  margin-bottom:22px;
+}
+
+.card,.panel{
+  background:var(--white);
+  border-radius:26px;
+  padding:24px;
+  box-shadow:var(--shadow);
+}
+
+.card h3{
+  color:var(--gray);
+  font-size:15px;
+  font-weight:700;
+  margin-bottom:10px;
+}
+
+.card p{
+  color:var(--blue);
+  font-size:32px;
+  font-weight:800;
+  letter-spacing:-.8px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:22px;
+  margin-bottom:22px;
+}
+
+.panel h2{
+  font-size:23px;
+  margin-bottom:18px;
+}
+
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:12px;
+}
+
+input,select,textarea{
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:14px;
+  font-size:14px;
+  outline:none;
+  background:#fff;
+}
+
+textarea{
+  min-height:90px;
+  resize:vertical;
+}
+
+.table-wrap{
+  overflow:auto;
+  margin-top:18px;
+  border-radius:18px;
+  border:1px solid var(--border);
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  min-width:980px;
+  background:white;
+}
+
+th,td{
+  padding:14px;
+  border-bottom:1px solid var(--border);
+  text-align:left;
+  font-size:14px;
+}
+
+th{
+  background:#f0f5ff;
+  color:#1e293b;
+}
+
+.badge{
+  padding:7px 11px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  display:inline-block;
+}
+
+.badge.ativo,.badge.ganho,.badge.receita{
+  background:#e8f7ef;
+  color:#047857;
+}
+
+.badge.negociacao,.badge.andamento{
+  background:#eaf2ff;
+  color:#0d6efd;
+}
+
+.badge.perdido,.badge.custo,.badge.inativo{
+  background:#feecec;
+  color:#b91c1c;
+}
+
+.badge.prospect{
+  background:#fff7df;
+  color:#a16207;
+}
+
+.insight{
+  background:#f0f5ff;
+  border-left:5px solid var(--blue);
+  border-radius:16px;
+  padding:15px;
+  margin-bottom:12px;
+  color:#1e293b;
+}
+
+.gauge-wrap{
+  position:relative;
+  max-width:360px;
+  margin:0 auto;
+}
+
+.gauge-center{
+  position:absolute;
+  width:100%;
+  text-align:center;
+  top:60%;
+  transform:translateY(-50%);
+}
+
+.gauge-center strong{
+  display:block;
+  font-size:38px;
+  color:var(--blue);
+}
+
+.small-text{
+  color:var(--gray);
+  font-size:13px;
+  margin-top:10px;
+}
+
+.hidden{
+  display:none;
+}
+
+@media(max-width:980px){
+  body{padding:18px}
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:relative}
+  .grid{grid-template-columns:1fr}
+  .header h1{font-size:30px}
+}
+
+.month-cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:16px;
+  margin-top:18px;
+}
+
+.month-card{
+  background:#ffffff;
+  border:1px solid var(--border);
+  border-radius:22px;
+  padding:18px;
+  box-shadow:0 8px 24px rgba(15,23,42,.06);
+}
+
+.month-card h3{
+  font-size:18px;
+  margin-bottom:12px;
+  color:#0f172a;
+}
+
+.month-card p{
+  display:flex;
+  justify-content:space-between;
+  margin:8px 0;
+  color:#475569;
+  font-size:14px;
+}
+
+.month-card strong{
+  color:#0d6efd;
+}
+
+.filter-row{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  align-items:center;
+  margin:12px 0 20px 0;
+}
+
+
+.modal-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,.45);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+  padding:20px;
+}
+
+.modal{
+  background:#fff;
+  border-radius:26px;
+  box-shadow:0 20px 60px rgba(15,23,42,.22);
+  width:min(980px,100%);
+  max-height:90vh;
+  overflow:auto;
+  padding:26px;
+}
+
+.modal-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  margin-bottom:18px;
+}
+
+.modal-header h2{
+  margin:0;
+}
+
+.close-btn{
+  background:#111827;
+}
+
+
+canvas{
+  max-height:360px;
+}
+
+.insight{
+  background:linear-gradient(135deg,#eff6ff,#ffffff);
+  transition:.3s;
+}
+
+.insight:hover{
+  transform:translateY(-2px);
+}
+
+.card{
+  transition:.25s;
+}
+
+.card:hover{
+  transform:translateY(-4px);
+}
+
+
+.login-screen{
+  position:fixed;
+  inset:0;
+  background:linear-gradient(135deg,#f5f8fc,#eaf2ff);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:10000;
+  padding:20px;
+}
+
+.login-card{
+  width:min(420px,100%);
+  background:white;
+  border-radius:30px;
+  padding:34px;
+  box-shadow:0 25px 80px rgba(15,23,42,.16);
+}
+
+.login-card h1{
+  font-size:32px;
+  margin-bottom:8px;
+}
+
+.login-card p{
+  color:var(--gray);
+  margin-bottom:22px;
+}
+
+.login-card input{
+  width:100%;
+  margin-bottom:12px;
+}
+
+.login-error{
+  color:#b91c1c;
+  margin-top:12px;
+  font-weight:700;
+  display:none;
+}
+
+.user-badge{
+  background:#f1f5f9;
+  color:#0f172a;
+  border-radius:999px;
+  padding:11px 16px;
+  font-weight:800;
+  font-size:13px;
+}
+
+.spreadsheet-table input,
+.spreadsheet-table select{
+  width:100%;
+  min-width:130px;
+  padding:10px;
+  border-radius:10px;
+}
+
+.spreadsheet-actions{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <h1>CRM | Car Map</h1>
+    <p>Acesse sua planilha online de clientes e dashboard.</p>
+
+    <input id="loginEmail" type="email" placeholder="Login">
+    <input id="loginSenha" type="password" placeholder="Senha">
+
+    <button onclick="fazerLogin()" style="width:100%">Entrar</button>
+    <div id="loginErro" class="login-error">Login ou senha inválidos.</div>
+  </div>
+</div>
+
+<div class="header">
+  <div>
+    <h1>CRM | Car Map</h1>
+    <p>CRM com planilha editável, painel comercial e dashboards automáticos.</p>
+  </div>
+  <div class="actions">
+    <span id="usuarioLogado" class="user-badge">Usuário</span>
+    <button class="btn-secondary" onclick="sair()">Sair</button>
+    <button onclick="document.getElementById('excelInput').click()">Importar Excel/CSV</button>
+    <button onclick="limparTodosDados()" class="btn-secondary">Zerar Dados</button>
+    <button onclick="exportarBackup()">Exportar Dados</button>
+    <button class="btn-secondary" onclick="document.getElementById('backupInput').click()">Importar Backup</button>
+    <input id="excelInput" class="hidden" type="file" accept=".xlsx,.xls,.csv" onchange="importarPlanilha(event)">
+    <input id="backupInput" class="hidden" type="file" accept=".json" onchange="importarBackup(event)">
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <button class="nav-btn active" onclick="abrirSecao('dashboard',this)">Dashboard</button>
+    <button class="nav-btn" onclick="abrirSecao('crm',this)">CRM Clientes</button>
+    <button class="nav-btn" onclick="abrirSecao('planilha',this)">Planilha Online</button>
+    <button class="nav-btn" onclick="abrirSecao('comercial',this)">Painel Comercial</button>
+    <p class="small-text">Os dados ficam salvos automaticamente no navegador.</p>
+  </aside>
+
+  <main>
+    <section id="dashboard" class="section active">
+      <div class="cards">
+        <div class="card"><h3>Total de Clientes</h3><p id="kpiClientes">0</p></div>
+        <div class="card"><h3>Receita Mensal</h3><p id="kpiReceita">R$ 0</p></div>
+        <div class="card"><h3>Novos Leads</h3><p id="kpiLeads">0</p></div>
+        <div class="card"><h3>Taxa de Conversão</h3><p id="kpiConversao">0%</p></div>
+        <div class="card"><h3>Veículos Rastreados</h3><p id="kpiVeiculos">0</p></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:22px;">
+        <h2>Importação Inteligente de Planilha</h2>
+        <p class="small-text">
+          Use o botão <strong>Importar Excel/CSV</strong> para carregar uma nova base.
+          O sistema reconhece automaticamente colunas como Cliente, Nome, Telefone, Veículo, Plano, Mensalidade, Valor,
+          Status, Lead, Etapa, Tipo, Custo, Receita, Categoria e Descrição.
+        </p>
+      </div>
+
+      
+
+      <div class="grid">
+        <div class="panel"><h2>Planos Contratados</h2><canvas id="planosChart"></canvas></div>
+        <div class="panel"><h2>Insights Inteligentes</h2><div id="insights"></div></div>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <h2>Evolução de Receita por Plano</h2>
+          <canvas id="receitaPlanoChart"></canvas>
+        </div>
+        <div class="panel">
+          <h2>Distribuição de Clientes</h2>
+          <canvas id="clientesStatusChart"></canvas>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <h2>Top Clientes por Receita</h2>
+          <canvas id="topClientesChart"></canvas>
+        </div>
+        <div class="panel">
+          <h2>Performance Comercial</h2>
+          <canvas id="origemLeadsChart"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <section id="crm" class="section">
+      <div class="panel">
+        <h2>Cadastro de Cliente</h2>
+        <form id="clienteForm" class="form-grid">
+          <input id="clienteNome" placeholder="Nome do cliente" required>
+          <input id="clienteTipo" placeholder="Tipo de cliente">
+          <input id="clienteTelefone" placeholder="Telefone">
+          <input id="clienteVeiculo" placeholder="Veículo / Placa">
+          <input id="clienteQtdVeiculos" type="number" placeholder="Qtd. veículos rastreados">
+          <input id="clienteDataCadastro" type="date" placeholder="Data de cadastro">
+          <select id="clientePlano">
+            <option>Básico</option>
+            <option>Com Bloqueio</option>
+            <option>Troia</option>
+            <option>Outro</option>
+          </select>
+          <input id="clienteValor" type="number" step="0.01" placeholder="Mensalidade R$" required>
+          <select id="clienteStatus">
+            <option>Ativo</option>
+            <option>Inativo</option>
+            <option>Bloqueado</option>
+          </select>
+          <textarea id="clienteObs" placeholder="Observações"></textarea>
+          <button type="submit">Salvar Cliente</button>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Tipo</th><th>Telefone</th><th>Veículo</th><th>Qtd. Veículos</th><th>Data Cadastro</th><th>Plano</th><th>Mensalidade</th><th>Status</th><th>Ação</th></tr></thead><tbody id="clientesBody"></tbody></table></div>
+      </div>
+    </section>
+
+
+    <section id="planilha" class="section">
+      <div class="panel">
+        <h2>Planilha Online de Clientes</h2>
+        <p class="small-text">Edite os campos diretamente na tabela. Ao clicar em salvar, os dados atualizam automaticamente o CRM, KPIs e gráficos.</p>
+
+        <div class="spreadsheet-actions">
+          <button onclick="adicionarLinhaPlanilha()">Adicionar Linha</button>
+          <button onclick="salvarPlanilhaClientes()">Salvar Alterações</button>
+          <button class="btn-secondary" onclick="exportarBackup()">Exportar Backup</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="spreadsheet-table">
+            <thead>
+              <tr>
+                <th>Nome Cliente</th>
+                <th>Tipo</th>
+                <th>Telefone</th>
+                <th>Veículo/Placa</th>
+                <th>Qtd. Veículos</th>
+                <th>Data Cadastro</th>
+                <th>Plano</th>
+                <th>Mensalidade</th>
+                <th>Status</th>
+                <th>Observações</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="planilhaClientesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="comercial" class="section">
+      <div class="panel">
+        <h2>Novo Lead / Novo Cliente Comercial</h2>
+        <form id="leadForm" class="form-grid">
+          <input id="leadNome" placeholder="Nome / Empresa" required>
+          <input id="leadContato" placeholder="Telefone / WhatsApp">
+          <input id="leadOrigem" placeholder="Origem: Instagram, indicação, site...">
+          <input id="leadValor" type="number" step="0.01" placeholder="Valor potencial R$">
+          <select id="leadEtapa">
+            <option>Prospect</option>
+            <option>Negociação</option>
+            <option>Ganho</option>
+            <option>Perdido</option>
+          </select>
+          <textarea id="leadObs" placeholder="Observações comerciais"></textarea>
+          <button type="submit">Salvar Lead</button>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Lead</th><th>Contato</th><th>Origem</th><th>Valor</th><th>Etapa</th><th>Ação</th></tr></thead><tbody id="leadsBody"></tbody></table></div>
+      </div>
+    </section>
+</main>
+</div>
+
+
+<div id="editarClienteModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Editar Cliente</h2>
+      <button class="close-btn" onclick="fecharEdicaoCliente()">Fechar</button>
+    </div>
+
+    <form id="editarClienteForm" class="form-grid">
+      <input id="editClienteIndex" type="hidden">
+      <input id="editClienteNome" placeholder="Nome do cliente" required>
+      <input id="editClienteTipo" placeholder="Tipo de cliente">
+      <input id="editClienteTelefone" placeholder="Telefone">
+      <input id="editClienteVeiculo" placeholder="Veículo / Placa">
+      <input id="editClienteQtdVeiculos" type="number" placeholder="Qtd. veículos rastreados">
+      <input id="editClienteDataCadastro" type="date" placeholder="Data de cadastro">
+      <select id="editClientePlano">
+        <option>Básico</option>
+        <option>Com Bloqueio</option>
+        <option>Troia</option>
+        <option>Outro</option>
+      </select>
+      <input id="editClienteValor" type="number" step="0.01" placeholder="Mensalidade R$" required>
+      <select id="editClienteStatus">
+        <option>Ativo</option>
+        <option>Inativo</option>
+        <option>Bloqueado</option>
+      </select>
+      <textarea id="editClienteObs" placeholder="Observações"></textarea>
+      <button type="submit">Salvar Alterações</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const moeda = v => Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+
+const usuariosPermitidos = [
+  {email:'murilo@carmapmobilidade.com.br', senha:'Camu12354'},
+  {email:'caio@carmapmobilidade.com.br', senha:'Camu12354'}
+];
+
+function verificarLogin(){
+  const usuario = localStorage.getItem('carMapUsuarioLogado');
+
+  if(usuario){
+    loginScreen.style.display = 'none';
+    usuarioLogado.innerText = usuario;
+  }else{
+    loginScreen.style.display = 'flex';
+  }
+}
+
+function fazerLogin(){
+  const email = loginEmail.value.trim().toLowerCase();
+  const senha = loginSenha.value;
+
+  const ok = usuariosPermitidos.find(u=>u.email === email && u.senha === senha);
+
+  if(!ok){
+    loginErro.style.display = 'block';
+    return;
+  }
+
+  localStorage.setItem('carMapUsuarioLogado', email);
+  loginScreen.style.display = 'none';
+  usuarioLogado.innerText = email;
+}
+
+function sair(){
+  localStorage.removeItem('carMapUsuarioLogado');
+  loginEmail.value = '';
+  loginSenha.value = '';
+  loginScreen.style.display = 'flex';
+}
+
+function renderPlanilhaClientes(){
+  if(!document.getElementById('planilhaClientesBody')) return;
+
+  planilhaClientesBody.innerHTML = (dados.clientes || []).map((c,i)=>`
+    <tr data-index="${i}">
+      <td><input value="${c.nome || ''}" data-campo="nome"></td>
+      <td><input value="${c.tipo || ''}" data-campo="tipo"></td>
+      <td><input value="${c.telefone || ''}" data-campo="telefone"></td>
+      <td><input value="${c.veiculo || ''}" data-campo="veiculo"></td>
+      <td><input type="number" value="${Number(c.qtdVeiculos || 1)}" data-campo="qtdVeiculos"></td>
+      <td><input type="date" value="${c.dataCadastro || new Date().toISOString().slice(0,10)}" data-campo="dataCadastro"></td>
+      <td>
+        <select data-campo="plano">
+          <option ${c.plano==='Básico'?'selected':''}>Básico</option>
+          <option ${c.plano==='Com Bloqueio'?'selected':''}>Com Bloqueio</option>
+          <option ${c.plano==='Troia'?'selected':''}>Troia</option>
+          <option ${c.plano==='Outro'?'selected':''}>Outro</option>
+        </select>
+      </td>
+      <td><input type="number" step="0.01" value="${Number(c.valor || 0)}" data-campo="valor"></td>
+      <td>
+        <select data-campo="status">
+          <option ${c.status==='Ativo'?'selected':''}>Ativo</option>
+          <option ${c.status==='Inativo'?'selected':''}>Inativo</option>
+          <option ${c.status==='Bloqueado'?'selected':''}>Bloqueado</option>
+        </select>
+      </td>
+      <td><input value="${c.obs || ''}" data-campo="obs"></td>
+      <td><button onclick="excluirCliente(${i})">Excluir</button></td>
+    </tr>
+  `).join('');
+}
+
+function adicionarLinhaPlanilha(){
+  dados.clientes.push({
+    nome:'',
+    tipo:'',
+    telefone:'',
+    veiculo:'',
+    qtdVeiculos:1,
+    dataCadastro:new Date().toISOString().slice(0,10),
+    plano:'Básico',
+    valor:0,
+    status:'Ativo',
+    obs:''
+  });
+
+  salvar();
+  atualizarTudo();
+}
+
+function salvarPlanilhaClientes(){
+  const linhas = [...document.querySelectorAll('#planilhaClientesBody tr')];
+
+  dados.clientes = linhas.map(linha=>{
+    const obj = {};
+    linha.querySelectorAll('[data-campo]').forEach(input=>{
+      const campo = input.dataset.campo;
+
+      if(campo === 'valor' || campo === 'qtdVeiculos'){
+        obj[campo] = Number(input.value || 0);
+      }else{
+        obj[campo] = input.value;
+      }
+    });
+
+    return obj;
+  });
+
+  salvar();
+  atualizarTudo();
+
+  alert('Planilha salva e dashboard atualizado com sucesso!');
+}
+
+
+
+function mesesFixos2026e2027(){
+  const meses = [];
+  [2026,2027].forEach(ano=>{
+    for(let m=1;m<=12;m++){
+      meses.push(`${ano}-${String(m).padStart(2,'0')}`);
+    }
+  });
+  return meses;
+}
+
+function popularFiltrosMeses(){
+  const meses = mesesFixos2026e2027();
+  const options = '<option value="">Todos os meses</option>' + meses.map(m=>`<option value="${m}">${m}</option>`).join('');
+
+  const dash = document.getElementById('filtroMesDashboard');
+  const metas = document.getElementById('filtroMesMetas');
+
+  if(dash && dash.options.length <= 1) dash.innerHTML = options;
+  if(metas && metas.options.length <= 1) metas.innerHTML = options;
+}
+
+function dataClienteMes(c){
+  return String(c.dataCadastro || c.data || new Date().toISOString().slice(0,10)).slice(0,7);
+}
+
+function dataFinanceiroMes(f){
+  return String(f.data || f.dataDespesa || f.dataLancamento || new Date().toISOString().slice(0,10)).slice(0,7);
+}
+
+
+let dados = JSON.parse(localStorage.getItem('carMapCRMCompleto')) || {
+  clientes:[
+    {nome:'Cliente Exemplo Básico', tipo:'Pessoa Física', telefone:'', veiculo:'', qtdVeiculos:1, dataCadastro:new Date().toISOString().slice(0,10), plano:'Básico', valor:49.90, status:'Ativo', obs:''},
+    {nome:'Cliente Exemplo Bloqueio', tipo:'Pessoa Física', telefone:'', veiculo:'', qtdVeiculos:1, dataCadastro:new Date().toISOString().slice(0,10), plano:'Com Bloqueio', valor:59.90, status:'Ativo', obs:''},
+    {nome:'Cliente Exemplo Troia', tipo:'Empresa', telefone:'', veiculo:'', qtdVeiculos:1, dataCadastro:new Date().toISOString().slice(0,10), plano:'Troia', valor:79.90, status:'Ativo', obs:''}
+  ],
+  leads:[
+    {nome:'Lead Exemplo', contato:'', origem:'Indicação', valor:59.90, etapa:'Negociação', obs:''}
+  ]
+};
+
+let funilChart, planosChart, receitaPlanoChart, clientesStatusChart, topClientesChart, origemLeadsChart;
+
+
+function normalizarClientesExistentes(){
+  dados.clientes = dados.clientes.map(c => ({
+    nome: c.nome || c.cliente || 'Cliente sem nome',
+    tipo: c.tipo || c.tipoCliente || c['Tipo cliente'] || c['Tipo Cliente'] || '',
+    telefone: c.telefone || '',
+    veiculo: c.veiculo || '',
+    qtdVeiculos: Number(c.qtdVeiculos || c.quantidadeVeiculos || c.veiculos || 1),
+    dataCadastro: c.dataCadastro || c.data || new Date().toISOString().slice(0,10),
+    plano: c.plano || 'Básico',
+    valor: Number(c.valor || 0),
+    status: c.status || 'Ativo',
+    obs: c.obs || ''
+  }));
+
+}
+normalizarClientesExistentes();
+
+dados.financeiro = dados.financeiro || [];
+function salvar(){ localStorage.setItem('carMapCRMCompleto', JSON.stringify(dados)); }
+
+function abrirSecao(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  
+
+atualizarTudo();
+}
+
+function receitaClientes(mesFiltro=''){
+  return dados.clientes
+    .filter(c=>c.status !== 'Inativo')
+    .filter(c=>!mesFiltro || dataClienteMes(c) <= mesFiltro)
+    .reduce((a,c)=>a+Number(c.valor||0),0);
+}
+
+function receitasExtras(mesFiltro=''){
+  return (dados.financeiro || [])
+    .filter(f=>f.tipo==='Receita')
+    .filter(f=>!mesFiltro || dataFinanceiroMes(f) === mesFiltro)
+    .reduce((a,f)=>a+Number(f.valor||0),0);
+}
+
+function custosTotais(mesFiltro=''){
+  return (dados.financeiro || [])
+    .filter(f=>f.tipo==='Custo')
+    .filter(f=>!mesFiltro || dataFinanceiroMes(f) === mesFiltro)
+    .reduce((a,f)=>a+Number(f.valor||0),0);
+}
+
+
+
+function converterDataPlanilha(valor){
+  if(!valor) return new Date().toISOString().slice(0,10);
+
+  if(typeof valor === 'number'){
+    const data = XLSX.SSF.parse_date_code(valor);
+    if(data){
+      return `${data.y}-${String(data.m).padStart(2,'0')}-${String(data.d).padStart(2,'0')}`;
+    }
+  }
+
+  const txt = String(valor).trim();
+
+  if(/^\d{4}-\d{2}-\d{2}/.test(txt)) return txt.slice(0,10);
+
+  const partes = txt.split(/[\/\-]/);
+  if(partes.length === 3){
+    if(partes[2].length === 4){
+      return `${partes[2]}-${partes[1].padStart(2,'0')}-${partes[0].padStart(2,'0')}`;
+    }
+  }
+
+  return new Date().toISOString().slice(0,10);
+}
+
+
+function normalizarTexto(txt){
+  return String(txt || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase()
+    .trim();
+}
+
+function valorColuna(linha, possibilidades){
+  const chaves = Object.keys(linha);
+  for(const p of possibilidades){
+    const alvo = normalizarTexto(p);
+    const encontrada = chaves.find(k => normalizarTexto(k) === alvo || normalizarTexto(k).includes(alvo));
+    if(encontrada !== undefined && linha[encontrada] !== undefined && linha[encontrada] !== '') return linha[encontrada];
+  }
+  return '';
+}
+
+function importarPlanilha(event){
+  const file = event.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function(e){
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data,{type:'array'});
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const linhas = XLSX.utils.sheet_to_json(sheet,{defval:''});
+
+    let novosClientes = 0;
+    let novosLeads = 0;
+    let novosFinanceiros = 0;
+
+    linhas.forEach(linha => {
+      const nome = valorColuna(linha,['nome do cliente','cliente','nome','nome cliente','empresa','razao social']);
+      const leadNome = valorColuna(linha,['lead','prospect','contato comercial']);
+      const tipoCliente = valorColuna(linha,['tipo de cliente','tipo cliente','tipo']);
+      const telefone = valorColuna(linha,['telefone','celular','whatsapp','contato']);
+      const veiculo = valorColuna(linha,['veiculo','placa','carro','moto']);
+      const qtdVeiculos = Number(String(valorColuna(linha,['qtd veiculos','quantidade veiculos','quantidade de veiculos','veiculos rastreados','qtd. veículos','qtd veículos'])).replace(',','.')) || (veiculo ? 1 : 1);
+      const dataCadastro = valorColuna(linha,['data cadastro','data de cadastro','cadastro','data']);
+      const plano = valorColuna(linha,['plano','template','produto','servico']) || 'Básico';
+      const mensalidade = Number(String(valorColuna(linha,['mensalidade','valor mensalidade','valor plano','valor cliente','valor'])).replace(',','.')) || 0;
+      const status = valorColuna(linha,['status','ativo','situacao']) || 'Ativo';
+      const etapa = valorColuna(linha,['etapa','funil','fase','status lead']);
+      const origem = valorColuna(linha,['origem','canal','midia']);
+      const tipo = valorColuna(linha,['tipo','tipo financeiro','movimento']);
+      const dataFinanceira = valorColuna(linha,['data despesa','data da despesa','data receita','data da receita','data lancamento','data lançamento','data']);
+      const descricao = valorColuna(linha,['descricao','descrição','historico','lançamento','lancamento']);
+      const categoria = valorColuna(linha,['categoria','grupo','centro de custo']);
+      const custo = Number(String(valorColuna(linha,['custo','despesa','valor custo'])).replace(',','.')) || 0;
+      const receita = Number(String(valorColuna(linha,['receita','entrada','valor receita'])).replace(',','.')) || 0;
+
+      if(etapa || leadNome){
+        dados.leads.push({
+          nome: leadNome || nome || 'Lead importado',
+          contato: telefone,
+          origem: origem || 'Importado',
+          valor: mensalidade,
+          etapa: etapa || 'Prospect',
+          obs:'Importado por planilha'
+        });
+        novosLeads++;
+      } else if(nome){
+        dados.clientes.push({
+          nome:nome,
+          tipo:tipoCliente,
+          telefone:telefone,
+          veiculo:veiculo,
+          qtdVeiculos:qtdVeiculos,
+          dataCadastro:converterDataPlanilha(dataCadastro),
+          plano:plano,
+          valor:mensalidade,
+          status:String(status).toLowerCase() === 'sim' ? 'Ativo' : status,
+          obs:'Importado por planilha'
+        });
+        novosClientes++;
+      }
+    });
+
+    salvar();
+    
+
+atualizarTudo();
+
+    alert(`Importação concluída!\nClientes adicionados: ${novosClientes}\nLeads adicionados: ${novosLeads}\nLançamentos financeiros adicionados: ${novosFinanceiros}`);
+
+    event.target.value = '';
+  };
+
+  reader.readAsArrayBuffer(file);
+}
+
+
+
+function atualizarTudo(){
+  const clientesCRM = dados.clientes || [];
+  const leadsCRM = dados.leads || [];
+
+  const clientesAtivos = clientesCRM.filter(c => String(c.status || '').toLowerCase() === 'ativo');
+  const receita = clientesAtivos.reduce((a,c)=>a+Number(c.valor||0),0);
+  const leads = leadsCRM.length;
+  const ganhos = leadsCRM.filter(l=>String(l.etapa || '').toLowerCase() === 'ganho').length;
+  const conversao = leads ? (ganhos/leads*100) : 0;
+  const veiculos = clientesAtivos.reduce((a,c)=>a+Number(c.qtdVeiculos||1),0);
+
+  document.getElementById('kpiClientes').innerText = clientesCRM.length;
+  document.getElementById('kpiReceita').innerText = moeda(receita);
+  document.getElementById('kpiLeads').innerText = leads;
+  document.getElementById('kpiConversao').innerText = conversao.toFixed(1)+'%';
+  document.getElementById('kpiVeiculos').innerText = veiculos;
+
+  renderTabelas();
+  renderPlanilhaClientes();
+  renderGraficos(receita,0,receita,'');
+  renderInsights(receita,0,receita,conversao);
+}
+
+
+function renderTabelas(){
+  clientesBody.innerHTML = dados.clientes.map((c,i)=>`
+    <tr>
+      <td>${c.nome}</td><td>${c.tipo||'-'}</td><td>${c.telefone||'-'}</td><td>${c.veiculo||'-'}</td>
+      <td>${Number(c.qtdVeiculos||1)}</td><td>${c.dataCadastro||'-'}</td><td>${c.plano}</td>
+      <td>${moeda(c.valor)}</td><td><span class="badge ${String(c.status).toLowerCase()}">${c.status}</span></td>
+      <td><button onclick="abrirEdicaoCliente(${i})">Editar</button> <button onclick="excluirCliente(${i})">Excluir</button></td>
+    </tr>`).join('');
+
+  leadsBody.innerHTML = dados.leads.map((l,i)=>`
+    <tr>
+      <td>${l.nome}</td><td>${l.contato||'-'}</td><td>${l.origem||'-'}</td>
+      <td>${moeda(l.valor)}</td><td><span class="badge ${String(l.etapa).toLowerCase()}">${l.etapa}</span></td>
+      <td><button onclick="converterLead(${i})">Converter</button> <button onclick="excluirLead(${i})">Excluir</button></td>
+    </tr>`).join('');
+}
+
+
+
+function renderGraficos(receita,custos,lucro,mesFiltro=''){
+  const clientesCRM = dados.clientes || [];
+  const leadsCRM = dados.leads || [];
+
+  const planos = {};
+  const statusClientes = {};
+  const receitaPlanos = {};
+  const tipoClientes = {};
+  const veiculosPorPlano = {};
+
+  clientesCRM.forEach(c=>{
+    const plano = c.plano || 'Não informado';
+    const status = c.status || 'Não informado';
+    const tipo = c.tipo || 'Não informado';
+    const valor = Number(c.valor || 0);
+    const veiculos = Number(c.qtdVeiculos || 1);
+
+    planos[plano] = (planos[plano] || 0) + 1;
+    statusClientes[status] = (statusClientes[status] || 0) + 1;
+    receitaPlanos[plano] = (receitaPlanos[plano] || 0) + valor;
+    tipoClientes[tipo] = (tipoClientes[tipo] || 0) + 1;
+    veiculosPorPlano[plano] = (veiculosPorPlano[plano] || 0) + veiculos;
+  });
+
+  const topClientes = [...clientesCRM]
+    .sort((a,b)=>Number(b.valor||0)-Number(a.valor||0))
+    .slice(0,8);
+
+  const funil = {Prospect:0,Negociação:0,Ganho:0,Perdido:0};
+  const origemLeads = {};
+
+  leadsCRM.forEach(l=>{
+    const etapa = l.etapa || 'Prospect';
+    const origem = l.origem || 'Não informado';
+
+    if(funil[etapa] === undefined) funil[etapa] = 0;
+    funil[etapa] += 1;
+    origemLeads[origem] = (origemLeads[origem] || 0) + 1;
+  });
+
+  if(funilChart) funilChart.destroy();
+  if(planosChart) planosChart.destroy();
+  if(receitaPlanoChart) receitaPlanoChart.destroy();
+  if(clientesStatusChart) clientesStatusChart.destroy();
+  if(topClientesChart) topClientesChart.destroy();
+  if(origemLeadsChart) origemLeadsChart.destroy();
+
+  funilChart = new Chart(document.getElementById('funilChart'),{
+    type:'bar',
+    data:{
+      labels:Object.keys(funil),
+      datasets:[{
+        label:'Leads',
+        data:Object.values(funil),
+        borderRadius:14
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true}}
+    }
+  });
+
+  planosChart = new Chart(document.getElementById('planosChart'),{
+    type:'doughnut',
+    data:{
+      labels:Object.keys(planos).length ? Object.keys(planos) : ['Sem clientes'],
+      datasets:[{
+        data:Object.keys(planos).length ? Object.values(planos) : [1]
+      }]
+    },
+    options:{
+      responsive:true,
+      cutout:'68%',
+      plugins:{legend:{position:'bottom'}}
+    }
+  });
+
+  receitaPlanoChart = new Chart(document.getElementById('receitaPlanoChart'),{
+    type:'bar',
+    data:{
+      labels:Object.keys(receitaPlanos).length ? Object.keys(receitaPlanos) : ['Sem dados'],
+      datasets:[{
+        label:'Receita mensal',
+        data:Object.keys(receitaPlanos).length ? Object.values(receitaPlanos) : [0],
+        borderRadius:14
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true}}
+    }
+  });
+
+  clientesStatusChart = new Chart(document.getElementById('clientesStatusChart'),{
+    type:'pie',
+    data:{
+      labels:Object.keys(statusClientes).length ? Object.keys(statusClientes) : ['Sem clientes'],
+      datasets:[{
+        data:Object.keys(statusClientes).length ? Object.values(statusClientes) : [1]
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{position:'bottom'}}
+    }
+  });
+
+  topClientesChart = new Chart(document.getElementById('topClientesChart'),{
+    type:'bar',
+    data:{
+      labels:topClientes.length ? topClientes.map(c=>c.nome || 'Cliente') : ['Sem clientes'],
+      datasets:[{
+        label:'Mensalidade',
+        data:topClientes.length ? topClientes.map(c=>Number(c.valor||0)) : [0],
+        borderRadius:12
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{x:{beginAtZero:true}}
+    }
+  });
+
+  origemLeadsChart = new Chart(document.getElementById('origemLeadsChart'),{
+    type:'bar',
+    data:{
+      labels:Object.keys(origemLeads).length ? Object.keys(origemLeads) : ['Sem leads'],
+      datasets:[{
+        label:'Leads',
+        data:Object.keys(origemLeads).length ? Object.values(origemLeads) : [0],
+        borderRadius:14
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true}}
+    }
+  });
+}
+
+
+
+
+function renderResultado(){
+  const mensal = {};
+  const anoAtual = new Date().getFullYear();
+
+  dados.clientes.forEach(c=>{
+    const mes = String(c.dataCadastro || new Date().toISOString().slice(0,10)).slice(0,7);
+    if(!mensal[mes]) mensal[mes] = {entradas:0, saidas:0, lucroBruto:0, lucroLiquido:0};
+    mensal[mes].entradas += Number(c.valor || 0);
+  });
+
+  (dados.financeiro || []).forEach(f=>{
+    const mes = String(f.data || new Date().toISOString().slice(0,10)).slice(0,7);
+    if(!mensal[mes]) mensal[mes] = {entradas:0, saidas:0, lucroBruto:0, lucroLiquido:0};
+
+    if(f.tipo === 'Receita'){
+      mensal[mes].entradas += Number(f.valor || 0);
+    } else {
+      mensal[mes].saidas += Number(f.valor || 0);
+    }
+  });
+
+  Object.keys(mensal).forEach(m=>{
+    mensal[m].lucroBruto = mensal[m].entradas;
+    mensal[m].lucroLiquido = mensal[m].entradas - mensal[m].saidas;
+  });
+
+  const meses = Object.keys(mensal).sort();
+
+  resultadoMensalBody.innerHTML = meses.map(m=>`
+    <tr>
+      <td>${m}</td>
+      <td>${moeda(mensal[m].entradas)}</td>
+      <td>${moeda(mensal[m].saidas)}</td>
+      <td>${moeda(mensal[m].lucroBruto)}</td>
+      <td>${moeda(mensal[m].lucroLiquido)}</td>
+    </tr>
+  `).join('');
+
+  const mesesAno = meses.filter(m => Number(m.slice(0,4)) === anoAtual);
+  const totalEntradasAno = mesesAno.reduce((a,m)=>a+mensal[m].entradas,0);
+  const totalSaidasAno = mesesAno.reduce((a,m)=>a+mensal[m].saidas,0);
+  const totalBrutoAno = mesesAno.reduce((a,m)=>a+mensal[m].lucroBruto,0);
+  const totalLiquidoAno = mesesAno.reduce((a,m)=>a+mensal[m].lucroLiquido,0);
+
+  anoEntradas.innerText = moeda(totalEntradasAno);
+  anoSaidas.innerText = moeda(totalSaidasAno);
+  anoLucroBruto.innerText = moeda(totalBrutoAno);
+  anoLucroLiquido.innerText = moeda(totalLiquidoAno);
+
+  if(resultadoMensalChart) resultadoMensalChart.destroy();
+  if(resultadoAnualChart) resultadoAnualChart.destroy();
+
+  resultadoMensalChart = new Chart(document.getElementById('resultadoMensalChart'),{
+    type:'bar',
+    data:{
+      labels:meses,
+      datasets:[
+        {label:'Entradas', data:meses.map(m=>mensal[m].entradas)},
+        {label:'Saídas', data:meses.map(m=>mensal[m].saidas)},
+        {label:'Lucro Líquido', data:meses.map(m=>mensal[m].lucroLiquido)}
+      ]
+    },
+    options:{responsive:true}
+  });
+
+  resultadoAnualChart = new Chart(document.getElementById('resultadoAnualChart'),{
+    type:'doughnut',
+    data:{
+      labels:['Entradas','Saídas','Lucro Líquido'],
+      datasets:[{data:[totalEntradasAno,totalSaidasAno,Math.max(totalLiquidoAno,0)]}]
+    },
+    options:{responsive:true}
+  });
+}
+
+
+
+
+
+function renderInsights(receita,custos,lucro,conversao){
+  const clientesCRM = dados.clientes || [];
+  const leadsCRM = dados.leads || [];
+  const clientesAtivos = clientesCRM.filter(c=>String(c.status || '').toLowerCase()==='ativo').length;
+  const veiculos = clientesCRM.reduce((acc,c)=>acc+Number(c.qtdVeiculos||1),0);
+  const ticketMedio = clientesAtivos ? receita / clientesAtivos : 0;
+
+  const topPlano = clientesCRM.length
+    ? Object.entries(
+        clientesCRM.reduce((a,c)=>{
+          const plano = c.plano || 'Não informado';
+          a[plano]=(a[plano]||0)+1;
+          return a;
+        },{})
+      ).sort((a,b)=>b[1]-a[1])[0]
+    : ['-',0];
+
+  const maiorCliente = clientesCRM.length
+    ? [...clientesCRM].sort((a,b)=>Number(b.valor||0)-Number(a.valor||0))[0]
+    : null;
+
+  const tipoTop = clientesCRM.length
+    ? Object.entries(
+        clientesCRM.reduce((a,c)=>{
+          const tipo = c.tipo || 'Não informado';
+          a[tipo]=(a[tipo]||0)+1;
+          return a;
+        },{})
+      ).sort((a,b)=>b[1]-a[1])[0]
+    : ['-',0];
+
+  const origemTop = leadsCRM.length
+    ? Object.entries(
+        leadsCRM.reduce((a,l)=>{
+          const origem = l.origem || 'Não informado';
+          a[origem]=(a[origem]||0)+1;
+          return a;
+        },{})
+      ).sort((a,b)=>b[1]-a[1])[0]
+    : ['-',0];
+
+  insights.innerHTML = `
+    <div class="insight"><strong>Dados vinculados ao CRM:</strong> todos os KPIs e gráficos são atualizados com base nos clientes cadastrados, editados, excluídos ou importados na aba CRM Clientes.</div>
+    <div class="insight"><strong>Receita mensal ativa:</strong> ${moeda(receita)} considerando apenas clientes com status Ativo.</div>
+    <div class="insight"><strong>Clientes ativos:</strong> ${clientesAtivos} de ${clientesCRM.length} clientes cadastrados.</div>
+    <div class="insight"><strong>Ticket médio ativo:</strong> ${moeda(ticketMedio)} por cliente ativo.</div>
+    <div class="insight"><strong>Plano mais vendido:</strong> ${topPlano[0]} com ${topPlano[1]} cliente(s).</div>
+    <div class="insight"><strong>Tipo de cliente predominante:</strong> ${tipoTop[0]} com ${tipoTop[1]} cadastro(s).</div>
+    <div class="insight"><strong>Maior mensalidade cadastrada:</strong> ${maiorCliente ? maiorCliente.nome + ' - ' + moeda(maiorCliente.valor) : '-'}.</div>
+    <div class="insight"><strong>Veículos rastreados:</strong> ${veiculos} veículo(s) vinculados aos clientes do CRM.</div>
+    <div class="insight"><strong>Principal origem de leads:</strong> ${origemTop[0]} (${origemTop[1]} lead(s)).</div>
+  `;
+}
+
+
+
+clienteForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  dados.clientes.push({
+    nome:clienteNome.value, tipo:clienteTipo.value, telefone:clienteTelefone.value, veiculo:clienteVeiculo.value,
+    qtdVeiculos:Number(clienteQtdVeiculos.value||1), dataCadastro:clienteDataCadastro.value || new Date().toISOString().slice(0,10),
+    plano:clientePlano.value, valor:Number(clienteValor.value||0), status:clienteStatus.value, obs:clienteObs.value
+  });
+  salvar(); clienteForm.reset(); 
+
+atualizarTudo();
+});
+
+leadForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  dados.leads.push({
+    nome:leadNome.value, contato:leadContato.value, origem:leadOrigem.value,
+    valor:Number(leadValor.value||0), etapa:leadEtapa.value, data:new Date().toISOString().slice(0,10), obs:leadObs.value
+  });
+  salvar(); leadForm.reset(); 
+
+atualizarTudo();
+});
+
+
+function abrirEdicaoCliente(i){
+  const c = dados.clientes[i];
+  if(!c) return;
+
+  editClienteIndex.value = i;
+  editClienteNome.value = c.nome || '';
+  editClienteTipo.value = c.tipo || '';
+  editClienteTelefone.value = c.telefone || '';
+  editClienteVeiculo.value = c.veiculo || '';
+  editClienteQtdVeiculos.value = Number(c.qtdVeiculos || 1);
+  editClienteDataCadastro.value = c.dataCadastro || new Date().toISOString().slice(0,10);
+  editClientePlano.value = c.plano || 'Básico';
+  editClienteValor.value = Number(c.valor || 0);
+  editClienteStatus.value = c.status || 'Ativo';
+  editClienteObs.value = c.obs || '';
+
+  editarClienteModal.style.display = 'flex';
+}
+
+function fecharEdicaoCliente(){
+  editarClienteModal.style.display = 'none';
+}
+
+editarClienteForm.addEventListener('submit',e=>{
+  e.preventDefault();
+
+  const i = Number(editClienteIndex.value);
+
+  dados.clientes[i] = {
+    nome:editClienteNome.value,
+    tipo:editClienteTipo.value,
+    telefone:editClienteTelefone.value,
+    veiculo:editClienteVeiculo.value,
+    qtdVeiculos:Number(editClienteQtdVeiculos.value || 1),
+    dataCadastro:editClienteDataCadastro.value || new Date().toISOString().slice(0,10),
+    plano:editClientePlano.value,
+    valor:Number(editClienteValor.value || 0),
+    status:editClienteStatus.value,
+    obs:editClienteObs.value
+  };
+
+  salvar();
+  fecharEdicaoCliente();
+  atualizarTudo();
+});
+
+
+function excluirCliente(i){ dados.clientes.splice(i,1); salvar(); 
+
+atualizarTudo(); }
+function excluirLead(i){ dados.leads.splice(i,1); salvar(); 
+
+atualizarTudo(); }
+function excluirFinanceiro(i){ dados.financeiro.splice(i,1); salvar(); 
+
+atualizarTudo(); }
+
+function converterLead(i){
+  const l = dados.leads[i];
+  dados.clientes.push({nome:l.nome, tipo:'Lead convertido', telefone:l.contato, veiculo:'', qtdVeiculos:1, dataCadastro:new Date().toISOString().slice(0,10), plano:'Básico', valor:Number(l.valor||49.90), status:'Ativo', obs:l.obs});
+  dados.leads[i].etapa = 'Ganho';
+  salvar(); 
+
+atualizarTudo();
+}
+
+function atualizarMeta(){
+  const novaReceita = Number(metaInput.value);
+  const novaClientes = Number(metaClientesInput.value);
+  const novaVeiculos = Number(metaVeiculosInput.value);
+
+  if(novaReceita>0) dados.meta = novaReceita;
+  if(novaClientes>0) dados.metaClientes = novaClientes;
+  if(novaVeiculos>0) dados.metaVeiculos = novaVeiculos;
+
+  salvar();
+  
+
+atualizarTudo();
+
+  metaInput.value='';
+  metaClientesInput.value='';
+  metaVeiculosInput.value='';
+}
+
+function exportarBackup(){
+  const blob = new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'backup_crm_car_map.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarBackup(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    dados = JSON.parse(e.target.result);
+    salvar();
+    
+
+atualizarTudo();
+  };
+  reader.readAsText(file);
+}
+
+
+
+
+function limparTodosDados(){
+  const senha = prompt('Digite a senha para zerar todos os dados:');
+
+  if(senha !== 'Camu12354'){
+    alert('Senha incorreta. Os dados não foram apagados.');
+    return;
+  }
+
+  const confirmar = confirm('Tem certeza que deseja zerar todos os dados? Essa ação não pode ser desfeita.');
+
+  if(!confirmar) return;
+
+  dados = {
+    clientes:[],
+    leads:[]
+  };
+
+  salvar();
+  atualizarTudo();
+
+  alert('Todos os dados foram zerados com sucesso.');
+}
+
+
+verificarLogin();
+atualizarTudo();
+</script>
+</body>
+</html>
